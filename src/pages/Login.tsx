@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { isSupabaseConfigured } from '../lib/supabase'
+import { demoEnabled } from '../lib/demo'
 
 export default function Login() {
   const { session, previewMode, signIn, enterPreview } = useAuth()
@@ -36,7 +37,7 @@ export default function Login() {
         {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
         <button disabled={busy || !isSupabaseConfigured} className="btn-primary w-full">{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      {import.meta.env.DEV && <button onClick={() => { enterPreview(); navigate(from, { replace: true }) }} className="mt-4 w-full text-center font-mono text-xs text-slate-500 underline transition hover:text-neon">Continue in local preview mode (development only)</button>}
+      {demoEnabled && <button onClick={() => { enterPreview(); navigate(from, { replace: true }) }} className="mt-4 w-full text-center font-mono text-xs text-slate-500 underline transition hover:text-neon">Enter demo mode (no live data)</button>}
     </div>
   </div>
 }

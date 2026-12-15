@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { demoEnabled } from '../lib/demo'
 
 type AuthState = {
   session: Session | null
@@ -39,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (supabase) await supabase.auth.signOut()
   }, [])
 
-  // Preview mode is for local development without a backend. It is compiled out of production builds.
-  const enterPreview = useCallback(() => { if (import.meta.env.DEV) setPreviewMode(true) }, [])
+  // Preview mode lets people explore the UI without a backend (local dev, or a demo build with VITE_DEMO_MODE=true).
+  const enterPreview = useCallback(() => { if (demoEnabled) setPreviewMode(true) }, [])
 
   const value = useMemo(
     () => ({ session, loading, previewMode, signIn, signOut, enterPreview }),
