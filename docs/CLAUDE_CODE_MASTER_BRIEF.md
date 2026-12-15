@@ -6,8 +6,10 @@ You are the engineering team responsible for building PeopleHub HR, a commercial
 1. Read every document in `docs/`.
 2. Inspect the repository and identify gaps.
 3. Review all SQL for syntax, privilege and RLS weaknesses.
-4. Produce an implementation plan with risks and dependencies.
-5. Do not claim the starter is production-ready.
+4. Treat `0003_security_and_integrity_remediation.sql` as a proposed migration requiring review and execution against a disposable local database.
+5. Run the negative-access tests and expand them to cover every sensitive table and all CRUD operations.
+6. Produce an implementation plan with risks and dependencies.
+7. Do not claim the starter is production-ready.
 
 ## Architecture
 - React + TypeScript + Vite frontend.
@@ -43,6 +45,9 @@ You are the engineering team responsible for building PeopleHub HR, a commercial
 - Never store payment card data.
 
 ## Build sequence
+### Phase 0 — Security and schema remediation
+Review and test migration 0003, correct any SQL defects, close all sensitive read/write paths, implement tenant creation and leave-decision RPCs, and prove cross-tenant and colleague-data denial. Do not proceed until the RLS test suite passes.
+
 ### Phase 1 — Engineering foundation
 Add typed Supabase data access, environment validation, error handling, test setup, linting and CI.
 
