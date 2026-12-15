@@ -14,7 +14,7 @@ export default function AppLayout() {
       <Header onMenu={() => setMobileOpen(o => !o)} />
       <div className="mx-auto max-w-7xl p-5 md:p-8">
         <Outlet />
-        <p className="mt-10 text-center font-mono text-[11px] tracking-widest text-slate-600">{brand.product} · Development build · Not production-certified</p>
+        <p className="mt-10 text-center font-mono text-[11px] tracking-widest text-slate-600">{brand.product} · Demo build · Not production-certified</p>
       </div>
     </main>
   </div>
