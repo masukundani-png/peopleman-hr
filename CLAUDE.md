@@ -41,7 +41,8 @@ All of typecheck, lint, test and build must pass before committing.
 3. Replace demo pages with database-backed Employees and Leave (master brief Phases 2-4).
 
 ## Work email auto-creation
-Adding an employee auto-creates `first.last@<brand.emailDomain>` (`src/lib/email.ts`, tested). Collisions get a numeric suffix
-(`first.last2@`). `brand.emailDomain` is a PLACEHOLDER (`kme.example`) until KME's real domain is confirmed.
+Adding an employee auto-creates a unique work email (`src/lib/email.ts`, tested). Rule: `firstname` + first letter of surname
+(`Naledi Khumalo` -> `naledik@`); if taken, first initial + surname (`nkhumalo@`); if still taken, `naledik2@`, `naledik3@`...
+`brand.emailDomain` is a PLACEHOLDER (`kme.example`) until KME's real domain is confirmed.
 Production TODO: generate the address server-side in a database function/transaction, add a UNIQUE constraint on the email
 per organisation, and (separately) provision the actual mailbox via the mail provider. The UI currently only generates the address.

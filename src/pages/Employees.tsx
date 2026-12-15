@@ -101,7 +101,7 @@ function AddEmployeeDialog({ lockedDepartment, onClose, onCreate }: { lockedDepa
         <label className="block text-sm"><span className="eyebrow !text-slate-400">Start date</span><input type="date" className="input-field" value={f.startDate} onChange={set('startDate')} /></label>
       </div>
       <div className="mt-5 rounded-xl border border-neon/30 bg-neon/10 p-3 text-sm"><span className="eyebrow">Work email (auto-created)</span>
-        <div className="mt-1 font-mono text-neon">{preview ?? `first.last@${brand.emailDomain}`}</div></div>
+        <div className="mt-1 font-mono text-neon">{preview ?? `firstnamel@${brand.emailDomain}`}</div></div>
       {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
       <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={onClose} className="rounded-lg border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5">Cancel</button><button className="btn-primary">Add employee</button></div>
     </form>
