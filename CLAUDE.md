@@ -22,7 +22,7 @@ All of typecheck, lint, test and build must pass before committing.
   futuristic dark UI (design tokens in `tailwind.config.js` and `src/styles.css`), fictional demo data
   (`src/demo/`), GitHub Pages demo deploy (`.github/workflows/pages.yml`).
 - NOT done: migration `0003` has never been executed against a database; RLS tests have never been run;
-  no real data access layer; Attendance, Documents, Recruitment, Performance, Reports, Settings are placeholders.
+  no real data access layer; Attendance, Documents, Reports, Settings are placeholders; Employees, Leave, Recruitment and Performance are demo-data pages only (no database).
 - No role-aware navigation yet (waiting on the roles/permissions decision).
 
 ## Rules that must not be broken

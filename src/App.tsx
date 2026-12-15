@@ -6,6 +6,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Employees from './pages/Employees'
 import Leave from './pages/Leave'
+import Recruitment from './pages/Recruitment'
+import Performance from './pages/Performance'
 import Login from './pages/Login'
 import ModulePage from './pages/ModulePage'
 import NotFound from './pages/NotFound'
@@ -20,7 +22,9 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/employees" element={<Employees />} />
           <Route path="/leave" element={<Leave />} />
-          {navigation.filter(n => !['/', '/employees', '/leave'].includes(n.path)).map(n =>
+          <Route path="/recruitment" element={<Recruitment />} />
+          <Route path="/performance" element={<Performance />} />
+          {navigation.filter(n => !['/', '/employees', '/leave', '/recruitment', '/performance'].includes(n.path)).map(n =>
             <Route key={n.path} path={n.path} element={<ModulePage label={n.label} description={n.description} />} />)}
           <Route path="*" element={<NotFound />} />
         </Route>

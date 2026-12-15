@@ -1,0 +1,59 @@
+import { useState } from 'react'
+import { ArrowRight, Star } from 'lucide-react'
+import { addDays, candidates as seed, fmtDate, stages, vacancies, type Stage } from '../demo/data'
+import { useDemo } from '../demo/useDemo'
+import EmptyState from '../components/EmptyState'
+
+const statusBadge = {
+  Open: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300',
+  'On hold': 'border-amber-400/30 bg-amber-400/10 text-amber-300',
+  Filled: 'border-violet-400/30 bg-violet-400/10 text-violet-300',
+}
+
+export default function Recruitment() {
+  const demo = useDemo()
+  const [people, setPeople] = useState(seed)
+  const advance = (id: string) => setPeople(list => list.map(c => {
+    const i = stages.indexOf(c.stage); return c.id === id && i < stages.length - 1 ? { ...c, stage: stages[i + 1] as Stage } : c
+  }))
+  const title = (id: string) => vacancies.find(v => v.id === id)?.title ?? ''
+  const openRoles = vacancies.filter(v => v.status === 'Open').length
+
+  return <>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Recruitment</h1>
+        {demo && <p className="mt-2 text-sm text-slate-400">Move candidates through the pipeline · demo data, changes reset on refresh</p>}</div>
+      <button className="btn-primary">+ New vacancy</button>
+    </div>
+    {!demo ? <EmptyState title="No vacancies yet" /> : <>
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[['Open vacancies', openRoles], ['Active candidates', people.length], ['In interview', people.filter(c => c.stage === 'Interview').length], ['Offers out', people.filter(c => c.stage === 'Offer').length]].map(([l, v]) =>
+          <div key={l} className="glass glass-hover p-5"><p className="eyebrow">{l}</p><p className="mt-3 bg-gradient-to-r from-neon to-ion bg-clip-text font-mono text-4xl font-semibold text-transparent">{v}</p></div>)}
+      </div>
+
+      <h2 className="mb-3 font-semibold text-white">Vacancies</h2>
+      <div className="glass mb-8 overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead><tr className="border-b border-white/10">{['Role', 'Department', 'Location', 'Opened', 'Candidates', 'Status'].map(h => <th key={h} className="eyebrow px-5 py-3 font-normal">{h}</th>)}</tr></thead>
+          <tbody>{vacancies.map(v => <tr key={v.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+            <td className="px-5 py-3 font-medium text-white">{v.title}</td><td className="px-5 py-3 text-slate-300">{v.department}</td>
+            <td className="px-5 py-3 text-slate-300">{v.location}</td><td className="px-5 py-3 font-mono text-xs text-slate-400">{fmtDate(addDays(v.openedOffset))}</td>
+            <td className="px-5 py-3 font-mono text-neon">{people.filter(c => c.vacancyId === v.id).length}</td>
+            <td className="px-5 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs ${statusBadge[v.status]}`}>{v.status}</span></td></tr>)}</tbody>
+        </table>
+      </div>
+
+      <h2 className="mb-3 font-semibold text-white">Candidate pipeline</h2>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {stages.map(s => { const col = people.filter(c => c.stage === s); return <div key={s} className="glass p-4">
+          <div className="mb-3 flex items-center justify-between"><span className="eyebrow">{s}</span><span className="font-mono text-xs text-slate-500">{col.length}</span></div>
+          <div className="space-y-3">{col.map(c => <div key={c.id} className="rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-neon/40">
+            <div className="flex items-start justify-between gap-2"><div className="font-medium text-white">{c.name}</div>
+              {s !== 'Offer' && <button aria-label={`Advance ${c.name}`} onClick={() => advance(c.id)} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-neon/30 text-neon transition hover:bg-neon/10"><ArrowRight size={14} /></button>}</div>
+            <div className="mt-1 text-xs text-slate-400">{title(c.vacancyId)}</div>
+            <div className="mt-2 flex items-center justify-between text-xs text-slate-500"><span>{c.source} · {fmtDate(addDays(c.appliedOffset))}</span>
+              <span className="flex" aria-label={`${c.rating} of 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={12} className={i < c.rating ? 'fill-neon text-neon' : 'text-slate-700'} />)}</span></div>
+          </div>)}{col.length === 0 && <p className="py-4 text-center text-xs text-slate-600">No candidates</p>}</div></div> })}
+      </div></>}
+  </>
+}

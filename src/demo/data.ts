@@ -69,3 +69,60 @@ export function addDays(offset: number, from = new Date()): Date {
 export const fmtDate = (d: Date | string) =>
   new Intl.DateTimeFormat('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' }).format(typeof d === 'string' ? new Date(d) : d)
 export const employeeById = (id: string) => employees.find(e => e.id === id)
+
+// ---- Recruitment (fictional) ----
+export const stages = ['Applied', 'Screening', 'Interview', 'Offer'] as const
+export type Stage = typeof stages[number]
+export type Vacancy = { id: string; title: string; department: string; location: string; openedOffset: number; status: 'Open' | 'On hold' | 'Filled' }
+export type Candidate = { id: string; name: string; vacancyId: string; stage: Stage; source: string; rating: number; appliedOffset: number }
+
+export const vacancies: Vacancy[] = [
+  { id: 'V01', title: 'Senior Full-stack Developer', department: 'Engineering', location: 'Johannesburg', openedOffset: -21, status: 'Open' },
+  { id: 'V02', title: 'Payroll Administrator', department: 'Finance', location: 'Cape Town', openedOffset: -14, status: 'Open' },
+  { id: 'V03', title: 'Account Executive', department: 'Sales', location: 'Durban', openedOffset: -30, status: 'Open' },
+  { id: 'V04', title: 'Customer Support Lead', department: 'Customer Success', location: 'Mbabane', openedOffset: -9, status: 'Open' },
+  { id: 'V05', title: 'Operations Analyst', department: 'Operations', location: 'Johannesburg', openedOffset: -45, status: 'On hold' },
+  { id: 'V06', title: 'HR Generalist', department: 'People & Culture', location: 'Johannesburg', openedOffset: -60, status: 'Filled' },
+]
+
+const cand: [string, string, Stage, string, number, number][] = [
+  ['Mpho Sebola', 'V01', 'Interview', 'LinkedIn', 5, -12],
+  ['Chloe Naidoo', 'V01', 'Screening', 'Referral', 4, -8],
+  ['Andile Mkhize', 'V01', 'Applied', 'Careers site', 3, -2],
+  ['Ruan Steyn', 'V01', 'Offer', 'LinkedIn', 5, -19],
+  ['Busisiwe Zulu', 'V02', 'Interview', 'PNet', 4, -10],
+  ['Imran Sayed', 'V02', 'Screening', 'Careers site', 3, -6],
+  ['Lindiwe Shabangu', 'V02', 'Applied', 'PNet', 3, -1],
+  ['Gareth Williams', 'V03', 'Interview', 'Referral', 4, -20],
+  ['Nokuthula Vilakazi', 'V03', 'Offer', 'LinkedIn', 5, -26],
+  ['Sizwe Mthethwa', 'V03', 'Screening', 'Careers site', 3, -7],
+  ['Tumelo Phiri', 'V04', 'Applied', 'Careers site', 3, -3],
+  ['Zodwa Magagula', 'V04', 'Screening', 'Referral', 4, -5],
+  ['Yusuf Moosa', 'V04', 'Interview', 'LinkedIn', 4, -7],
+  ['Hlengiwe Dladla', 'V05', 'Screening', 'PNet', 3, -30],
+]
+export const candidates: Candidate[] = cand.map(([name, vacancyId, stage, source, rating, appliedOffset], i) => ({
+  id: `C${String(i + 1).padStart(3, '0')}`, name, vacancyId, stage, source, rating, appliedOffset,
+}))
+
+// ---- Performance (fictional) ----
+export const reviewCycle = { name: 'H2 2026 review cycle', dueOffset: 21 }
+export type ReviewStage = 'Self-assessment' | 'Manager review' | 'Completed'
+export type Review = { employeeId: string; stage: ReviewStage; rating: number | null }
+// Deterministic spread so the demo is stable: ids cycle through stages.
+export const reviews: Review[] = employees.map((e, i) => {
+  const stage: ReviewStage = i % 3 === 0 ? 'Completed' : i % 3 === 1 ? 'Manager review' : 'Self-assessment'
+  return { employeeId: e.id, stage, rating: stage === 'Completed' ? [4, 5, 3, 4, 4, 5, 3, 4][(i / 3) | 0] : null }
+})
+export type Goal = { id: string; employeeId: string; title: string; progress: number; dueOffset: number; status: 'On track' | 'At risk' | 'Complete' }
+export const goals: Goal[] = [
+  { id: 'G01', employeeId: 'E013', title: 'Ship the multi-tenant billing module', progress: 65, dueOffset: 40, status: 'On track' },
+  { id: 'G02', employeeId: 'E014', title: 'Raise unit-test coverage to 80%', progress: 45, dueOffset: 25, status: 'At risk' },
+  { id: 'G03', employeeId: 'E005', title: 'Close month-end in 5 working days', progress: 100, dueOffset: -5, status: 'Complete' },
+  { id: 'G04', employeeId: 'E009', title: 'Grow enterprise pipeline by 25%', progress: 58, dueOffset: 60, status: 'On track' },
+  { id: 'G05', employeeId: 'E021', title: 'Reduce average ticket resolution to under 4 hours', progress: 72, dueOffset: 30, status: 'On track' },
+  { id: 'G06', employeeId: 'E018', title: 'Launch graduate onboarding programme', progress: 30, dueOffset: 20, status: 'At risk' },
+  { id: 'G07', employeeId: 'E001', title: 'Cut depot stock-outs by 15%', progress: 80, dueOffset: 45, status: 'On track' },
+  { id: 'G08', employeeId: 'E020', title: 'Complete leadership short course', progress: 100, dueOffset: -12, status: 'Complete' },
+  { id: 'G09', employeeId: 'E015', title: 'Migrate reporting to the data warehouse', progress: 52, dueOffset: 35, status: 'On track' },
+]
