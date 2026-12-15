@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { departments, employees, fmtDate, type Employee } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
+import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
 const badge: Record<Employee['status'], string> = {
@@ -12,24 +13,26 @@ const badge: Record<Employee['status'], string> = {
 
 export default function Employees() {
   const demo = useDemo()
+  const { department: sd } = useScope()
+  const total = employees.filter(e => !sd || e.department === sd).length
   const [q, setQ] = useState('')
   const [dept, setDept] = useState('All')
   const rows = useMemo(() => employees.filter(e =>
-    (dept === 'All' || e.department === dept) &&
-    (`${e.name} ${e.title} ${e.location}`.toLowerCase().includes(q.toLowerCase()))), [q, dept])
+    (!sd || e.department === sd) && (dept === 'All' || e.department === dept) &&
+    (`${e.name} ${e.title} ${e.location}`.toLowerCase().includes(q.toLowerCase()))), [q, dept, sd])
 
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Employees</h1>
-        {demo && <p className="mt-2 text-sm text-slate-400">{rows.length} of {employees.length} people · demo data</p>}</div>
+        {demo && <p className="mt-2 text-sm text-slate-400">{rows.length} of {total} people{sd ? ` in ${sd}` : ''} · demo data</p>}</div>
       <button className="btn-primary">+ Add employee</button>
     </div>
     {!demo ? <EmptyState title="No employees yet" /> : <>
       <div className="mb-4 flex flex-wrap gap-3">
         <label className="relative min-w-60 flex-1"><Search size={16} className="absolute left-3 top-3.5 text-slate-500" />
           <input aria-label="Search employees" value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, title or location" className="input-field !mt-0 pl-9" /></label>
-        <select aria-label="Department" value={dept} onChange={e => setDept(e.target.value)} className="input-field !mt-0 !w-auto">
-          <option>All</option>{departments.map(d => <option key={d}>{d}</option>)}</select>
+        {!sd && <select aria-label="Department" value={dept} onChange={e => setDept(e.target.value)} className="input-field !mt-0 !w-auto">
+          <option>All</option>{departments.map(d => <option key={d}>{d}</option>)}</select>}
       </div>
       <div className="glass overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">

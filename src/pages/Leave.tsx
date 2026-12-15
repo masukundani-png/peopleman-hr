@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { addDays, employeeById, fmtDate, leaveRequests, type LeaveRequest } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
+import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
 const badge: Record<LeaveRequest['status'], string> = {
@@ -12,7 +13,9 @@ const badge: Record<LeaveRequest['status'], string> = {
 
 export default function Leave() {
   const demo = useDemo()
-  const [items, setItems] = useState(leaveRequests)
+  const { department: sd } = useScope()
+  const [all, setItems] = useState(leaveRequests)
+  const items = all.filter(r => !sd || employeeById(r.employeeId)?.department === sd)
   const decide = (id: string, status: 'Approved' | 'Declined') => setItems(list => list.map(r => r.id === id ? { ...r, status } : r))
   const count = (s: LeaveRequest['status']) => items.filter(r => r.status === s).length
   const today = addDays(0).getTime()

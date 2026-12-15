@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import { ViewAsProvider } from './demo/ViewAs'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './components/AppLayout'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -15,7 +16,7 @@ import { navigation } from './navigation'
 
 export default function App() {
   return <ErrorBoundary>
-    <AuthProvider>
+    <AuthProvider><ViewAsProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
@@ -29,6 +30,6 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </AuthProvider>
+    </ViewAsProvider></AuthProvider>
   </ErrorBoundary>
 }

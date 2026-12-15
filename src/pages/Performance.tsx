@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Star } from 'lucide-react'
-import { addDays, employeeById, fmtDate, goals, reviewCycle, reviews, type ReviewStage } from '../demo/data'
+import { addDays, employeeById, fmtDate, goals as allGoals, reviewCycle, reviews as allReviews, type ReviewStage } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
+import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
 const stageBadge: Record<ReviewStage, string> = {
@@ -17,6 +18,10 @@ const goalBadge = {
 
 export default function Performance() {
   const demo = useDemo()
+  const { department: sd } = useScope()
+  const inScope = (id: string) => !sd || employeeById(id)?.department === sd
+  const reviews = allReviews.filter(r => inScope(r.employeeId))
+  const goals = allGoals.filter(g => inScope(g.employeeId))
   const [tab, setTab] = useState<'reviews' | 'goals'>('reviews')
   const done = reviews.filter(r => r.stage === 'Completed')
   const avg = done.length ? done.reduce((s, r) => s + (r.rating ?? 0), 0) / done.length : 0
@@ -31,7 +36,7 @@ export default function Performance() {
     </div>
     {!demo ? <EmptyState title="No review cycles yet" /> : <>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[['Reviews completed', `${Math.round(done.length / reviews.length * 100)}%`], ['Awaiting manager', reviews.filter(r => r.stage === 'Manager review').length],
+        {[['Reviews completed', `${reviews.length ? Math.round(done.length / reviews.length * 100) : 0}%`], ['Awaiting manager', reviews.filter(r => r.stage === 'Manager review').length],
           ['Self-assessments open', reviews.filter(r => r.stage === 'Self-assessment').length], ['Average rating', avg.toFixed(1)]].map(([l, v]) =>
           <div key={l} className="glass glass-hover p-5"><p className="eyebrow">{l}</p><p className="mt-3 bg-gradient-to-r from-neon to-ion bg-clip-text font-mono text-4xl font-semibold text-transparent">{v}</p></div>)}
       </div>

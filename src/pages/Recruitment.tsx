@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Star } from 'lucide-react'
 import { addDays, candidates as seed, fmtDate, stages, vacancies, type Stage } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
+import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
 const statusBadge = {
@@ -12,12 +13,15 @@ const statusBadge = {
 
 export default function Recruitment() {
   const demo = useDemo()
-  const [people, setPeople] = useState(seed)
+  const { department: sd } = useScope()
+  const [all, setPeople] = useState(seed)
+  const vacs = vacancies.filter(v => !sd || v.department === sd)
+  const people = all.filter(c => vacs.some(v => v.id === c.vacancyId))
   const advance = (id: string) => setPeople(list => list.map(c => {
     const i = stages.indexOf(c.stage); return c.id === id && i < stages.length - 1 ? { ...c, stage: stages[i + 1] as Stage } : c
   }))
   const title = (id: string) => vacancies.find(v => v.id === id)?.title ?? ''
-  const openRoles = vacancies.filter(v => v.status === 'Open').length
+  const openRoles = vacs.filter(v => v.status === 'Open').length
 
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
@@ -35,7 +39,7 @@ export default function Recruitment() {
       <div className="glass mb-8 overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead><tr className="border-b border-white/10">{['Role', 'Department', 'Location', 'Opened', 'Candidates', 'Status'].map(h => <th key={h} className="eyebrow px-5 py-3 font-normal">{h}</th>)}</tr></thead>
-          <tbody>{vacancies.map(v => <tr key={v.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+          <tbody>{vacs.map(v => <tr key={v.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
             <td className="px-5 py-3 font-medium text-white">{v.title}</td><td className="px-5 py-3 text-slate-300">{v.department}</td>
             <td className="px-5 py-3 text-slate-300">{v.location}</td><td className="px-5 py-3 font-mono text-xs text-slate-400">{fmtDate(addDays(v.openedOffset))}</td>
             <td className="px-5 py-3 font-mono text-neon">{people.filter(c => c.vacancyId === v.id).length}</td>

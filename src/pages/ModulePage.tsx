@@ -1,7 +1,10 @@
 import { brand } from '../brand'
-import { Building2 } from 'lucide-react'
+import { Building2, Lock } from 'lucide-react'
+import { useScope } from '../demo/ViewAs'
 
 export default function ModulePage({ label, description }: { label: string; description: string }) {
+  const { isManager, viewerName } = useScope()
+  if (isManager && label === 'Settings') return <div className="glass grid min-h-48 place-items-center p-8 text-center"><div><Lock className="mx-auto mb-3 text-neon" size={28} /><p className="font-medium text-slate-200">Restricted</p><p className="mt-1 text-sm text-slate-400">{viewerName} is a department manager. Settings is limited to HR administrators.</p></div></div>
   return <>
     <div className="mb-7"><p className="eyebrow mb-2">{brand.name} workspace</p><h1 className="headline">{label}</h1></div>
     <div className="glass p-8">

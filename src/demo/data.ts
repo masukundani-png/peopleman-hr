@@ -126,3 +126,8 @@ export const goals: Goal[] = [
   { id: 'G08', employeeId: 'E020', title: 'Complete leadership short course', progress: 100, dueOffset: -12, status: 'Complete' },
   { id: 'G09', employeeId: 'E015', title: 'Migrate reporting to the data warehouse', progress: 52, dueOffset: 35, status: 'On track' },
 ]
+
+// ---- Department managers (for the "View as" switcher) ----
+export const departmentManagers: Record<string, string> = {
+  Operations: 'E001', Finance: 'E005', Sales: 'E009', Engineering: 'E013', 'People & Culture': 'E018', 'Customer Success': 'E021',
+}
