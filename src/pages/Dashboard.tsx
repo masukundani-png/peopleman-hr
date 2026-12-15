@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { ChartNoAxesCombined, ShieldCheck, Activity } from 'lucide-react'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { activity, addDays, departments, employeeById } from '../demo/data'
@@ -7,6 +8,7 @@ import { employees as allEmployees, leaveRequests as allLeave } from '../demo/da
 
 export default function Dashboard() {
   const demo = useDemo()
+  const navigate = useNavigate()
   const { department: sd, isManager, viewerName, viewerTitle } = useScope()
   const employees = allEmployees.filter(e => !sd || e.department === sd)
   const leaveRequests = allLeave.filter(r => !sd || employeeById(r.employeeId)?.department === sd)
@@ -31,7 +33,7 @@ export default function Dashboard() {
   return <>
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">People operations</p><h1 className="headline">Dashboard</h1><p className="mt-2 text-sm text-slate-400">A clear view of your organisation's workforce.</p></div>
-      <button className="btn-primary">+ Add employee</button>
+      <button className="btn-primary" onClick={() => navigate('/employees', { state: { add: true } })}>+ Add employee</button>
     </div>
     {demo && <div className="mb-6 rounded-xl border border-neon/30 bg-neon/10 p-4 text-sm text-cyan-100"><strong>Demo mode.</strong> {isManager ? <>Viewing as <strong>{viewerName}</strong>, {viewerTitle}. You only see the {sd} department.</> : 'Viewing as HR Administrator.'}{' '}All records shown are fictional sample data.</div>}
     {!demo && !isSupabaseConfigured && <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200"><strong>Supabase is not connected.</strong> Add your project URL and anon key to .env.local. Metrics are intentionally blank until connected to live data.</div>}

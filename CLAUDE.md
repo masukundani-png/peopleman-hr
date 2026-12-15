@@ -39,3 +39,9 @@ All of typecheck, lint, test and build must pass before committing.
 1. Phase 0: run `supabase start && supabase db reset && supabase test db`; review/fix migration `0003`; expand RLS tests.
 2. Connect a Supabase dev project; add typed data access and env validation; real sign-in.
 3. Replace demo pages with database-backed Employees and Leave (master brief Phases 2-4).
+
+## Work email auto-creation
+Adding an employee auto-creates `first.last@<brand.emailDomain>` (`src/lib/email.ts`, tested). Collisions get a numeric suffix
+(`first.last2@`). `brand.emailDomain` is a PLACEHOLDER (`kme.example`) until KME's real domain is confirmed.
+Production TODO: generate the address server-side in a database function/transaction, add a UNIQUE constraint on the email
+per organisation, and (separately) provision the actual mailbox via the mail provider. The UI currently only generates the address.

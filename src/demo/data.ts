@@ -1,3 +1,6 @@
+import { brand } from '../brand'
+import { generateOrgEmail } from '../lib/email'
+
 // Fictional demo data. Shown only in demo/preview mode; never mixed with live data.
 export type Employee = {
   id: string; name: string; title: string; department: string; location: string
@@ -37,10 +40,28 @@ const raw: [string, string, string, string, string, Employee['status']][] = [
   ['Wandile Gumede', 'Onboarding Specialist', 'Customer Success', 'Cape Town', '2024-06-03', 'Active'],
 ]
 
-export const employees: Employee[] = raw.map(([name, title, department, location, startDate, status], i) => ({
-  id: `E${String(i + 1).padStart(3, '0')}`, name, title, department, location, startDate, status,
-  email: name.toLowerCase().replace(/[^a-z ]/g, '').replace(/ /g, '.') + '@kme.example',
-}))
+export const locations = ['Johannesburg', 'Cape Town', 'Durban', 'Mbabane'] as const
+
+const usedEmails: string[] = []
+// Mutable on purpose: createEmployee() adds to this list for the demo (resets on refresh).
+export const employees: Employee[] = raw.map(([name, title, department, location, startDate, status], i) => {
+  const [first, ...rest] = name.split(' ')
+  const email = generateOrgEmail(first, rest.join(' '), brand.emailDomain, usedEmails)
+  usedEmails.push(email)
+  return { id: `E${String(i + 1).padStart(3, '0')}`, name, title, department, location, startDate, status, email }
+})
+
+export type NewEmployee = { first: string; last: string; title: string; department: string; location: string; startDate: string }
+/** Demo-only: appends an employee and auto-creates a unique organisational email. */
+export function createEmployee(input: NewEmployee): Employee {
+  const email = generateOrgEmail(input.first, input.last, brand.emailDomain, employees.map(e => e.email))
+  const emp: Employee = {
+    id: `E${String(employees.length + 1).padStart(3, '0')}`, name: `${input.first.trim()} ${input.last.trim()}`,
+    title: input.title.trim(), department: input.department, location: input.location, startDate: input.startDate, status: 'Probation', email,
+  }
+  employees.push(emp)
+  return emp
+}
 
 // Offsets are in days from today so the demo always looks current.
 export const leaveRequests: LeaveRequest[] = [
