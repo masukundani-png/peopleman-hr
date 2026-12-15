@@ -1,0 +1,41 @@
+# KME HR (repo: peopleman-hr)
+
+Commercial multi-tenant HR SaaS for South African organisations. Brand name: **KME** (`src/brand.ts`).
+Stack: React 18 + TypeScript + Vite + Tailwind, Supabase (Auth, Postgres + RLS, private Storage), Zod, Vitest.
+
+## SDLC tracking
+Owner (Lindani, address as "Sir") wants every software project tracked through the standard SDLC phases
+(planning, requirements, design, implementation, testing, deployment, maintenance). **State which phase the
+project is in whenever you report progress.**
+Current phase: **Implementation** (app shell + demo done; backend not yet connected or verified).
+Build order follows `docs/CLAUDE_CODE_MASTER_BRIEF.md` (Phase 0 security remediation first, then Phases 1-8).
+
+## Read first
+`docs/CLAUDE_CODE_MASTER_BRIEF.md`, `docs/PHASE_0_REMEDIATION.md`, `docs/SECURITY_AND_POPIA.md`, then the rest of `docs/`.
+
+## Commands
+`npm install` · `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run test:db` (needs Supabase CLI + Docker).
+All of typecheck, lint, test and build must pass before committing.
+
+## Current state
+- Done: app shell (sidebar/header layout, routed pages, 404, error boundary), Supabase auth gate + login page,
+  futuristic dark UI (design tokens in `tailwind.config.js` and `src/styles.css`), fictional demo data
+  (`src/demo/`), GitHub Pages demo deploy (`.github/workflows/pages.yml`).
+- NOT done: migration `0003` has never been executed against a database; RLS tests have never been run;
+  no real data access layer; Attendance, Documents, Recruitment, Performance, Reports, Settings are placeholders.
+- No role-aware navigation yet (waiting on the roles/permissions decision).
+
+## Rules that must not be broken
+- Demo mode (`VITE_DEMO_MODE=true`, see `src/lib/demo.ts`) is only for the public Pages demo. NEVER set it on a build
+  connected to real employee data. Demo data is shown only when `useDemo()` is true (no real session).
+- Tenant isolation comes from RLS, constraints and server-side checks. Never trust client-supplied tenant IDs or roles.
+- Never put a Supabase service-role key in frontend code or commit `.env*` (only `.env.example`).
+- Do not claim the project is production-ready or security-certified. Do not load real employee data until
+  the security/legal review in the master brief is done.
+- Keep the UI style: dark glass, neon cyan/violet, use the shared classes (`glass`, `btn-primary`, `input-field`, `eyebrow`, `headline`).
+- Vite `base` and the router basename are driven by `VITE_BASE` / `import.meta.env.BASE_URL` (Pages serves under `/peopleman-hr/`).
+
+## Suggested next steps
+1. Phase 0: run `supabase start && supabase db reset && supabase test db`; review/fix migration `0003`; expand RLS tests.
+2. Connect a Supabase dev project; add typed data access and env validation; real sign-in.
+3. Replace demo pages with database-backed Employees and Leave (master brief Phases 2-4).
