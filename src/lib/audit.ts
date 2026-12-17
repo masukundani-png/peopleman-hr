@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   leave_request_approved: 'Leave approved',
   leave_request_rejected: 'Leave rejected',
   candidate_stage_changed: 'Candidate moved',
+  report_exported: 'Report exported',
 }
 
 /** Human label for a stored action code, e.g. `leave_request_approved` -> "Leave approved". */

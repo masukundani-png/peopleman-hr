@@ -10,6 +10,7 @@ import Leave from './pages/Leave'
 import Recruitment from './pages/Recruitment'
 import Performance from './pages/Performance'
 import AuditLog from './pages/AuditLog'
+import Reports from './pages/Reports'
 import Login from './pages/Login'
 import ModulePage from './pages/ModulePage'
 import NotFound from './pages/NotFound'
@@ -27,7 +28,8 @@ export default function App() {
           <Route path="/recruitment" element={<Recruitment />} />
           <Route path="/performance" element={<Performance />} />
           <Route path="/audit" element={<AuditLog />} />
-          {navigation.filter(n => !['/', '/employees', '/leave', '/recruitment', '/performance', '/audit'].includes(n.path)).map(n =>
+          <Route path="/reports" element={<Reports />} />
+          {navigation.filter(n => !['/', '/employees', '/leave', '/recruitment', '/performance', '/audit', '/reports'].includes(n.path)).map(n =>
             <Route key={n.path} path={n.path} element={<ModulePage label={n.label} description={n.description} />} />)}
           <Route path="*" element={<NotFound />} />
         </Route>
