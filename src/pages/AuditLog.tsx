@@ -1,44 +1,28 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Lock } from 'lucide-react'
-import { actionLabel, entityTypes, filterAuditEvents, rowToEvent, type AuditEvent } from '../lib/audit'
-import { supabase } from '../lib/supabase'
-import { useDemo } from '../demo/useDemo'
-import { useDemoAudit } from '../demo/audit'
+import { actionLabel, entityTypes, filterAuditEvents } from '../lib/audit'
+import { useHr } from '../live/useHr'
 import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
 const when = (iso: string) => new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' }).format(new Date(iso))
 
-function useLiveAudit(enabled: boolean) {
-  const [state, setState] = useState<{ events: AuditEvent[]; loading: boolean; error: string | null }>({ events: [], loading: enabled, error: null })
-  useEffect(() => {
-    if (!enabled || !supabase) return
-    let active = true
-    // RLS limits this to owner/HR admin of the user's organisations; other roles get zero rows.
-    supabase.from('audit_logs').select('id,created_at,actor_user_id,action,entity_type,entity_id,metadata')
-      .order('created_at', { ascending: false }).limit(200)
-      .then(({ data, error }) => { if (active) setState({ events: (data ?? []).map(rowToEvent), loading: false, error: error ? 'Could not load the audit log. Try again, or contact support if it continues.' : null }) })
-    return () => { active = false }
-  }, [enabled])
-  return state
-}
-
 export default function AuditLog() {
-  const demo = useDemo()
+  const hr = useHr()
+  const demo = hr.mode === 'demo'
   const { isManager } = useScope()
-  const demoEvents = useDemoAudit()
-  const live = useLiveAudit(!demo)
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
-  const all = demo ? demoEvents : live.events
+  const all = hr.audit
   const rows = useMemo(() => filterAuditEvents(all, { q, entityType: type }), [all, q, type])
 
   return <>
     <div className="mb-7"><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Audit log</h1>
       <p className="mt-2 text-sm text-slate-400">Approvals, record changes and balance adjustments, newest first. Entries cannot be edited or deleted.{demo && ' Demo data: new events appear as you act in other modules.'}</p></div>
-    {demo && isManager ? <EmptyState title="Restricted" /> :
-     !demo && live.loading ? <p className="text-sm text-slate-400" role="status">Loading audit log…</p> :
-     !demo && live.error ? <p className="glass border-rose-400/30 p-4 text-sm text-rose-300" role="alert">{live.error}</p> :
+    {hr.mode === 'none' ? <EmptyState title={hr.error ? 'No access' : 'No audit events to show'} text={hr.error ?? undefined} /> :
+     isManager ? <EmptyState title="Restricted" text="The audit log is visible to the Owner only." /> :
+     !hr.loaded ? <p className="text-sm text-slate-400" role="status">Loading audit log…</p> :
+     hr.error ? <p className="glass border-rose-400/30 p-4 text-sm text-rose-300" role="alert">Could not load the audit log. {hr.error}</p> :
      all.length === 0 ? <EmptyState title="No audit events to show" /> : <>
       <div className="mb-4 flex flex-wrap gap-3">
         <input className="input-field min-w-56 flex-1" type="search" placeholder="Search person, action or detail" aria-label="Search audit log" value={q} onChange={e => setQ(e.target.value)} />
@@ -57,6 +41,6 @@ export default function AuditLog() {
             {rows.length === 0 && <tr><td colSpan={5} className="px-5 py-6 text-center text-slate-500">No events match. Clear the search or choose another record type.</td></tr>}</tbody>
         </table>
       </div>
-      <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><Lock size={12} /> Showing the latest {rows.length} of {all.length} events. Visible to organisation owners and HR admins only.</p></>}
+      <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><Lock size={12} /> Showing the latest {rows.length} of {all.length} events. Visible to the Owner only.</p></>}
   </>
 }
