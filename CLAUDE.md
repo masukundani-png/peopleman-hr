@@ -24,6 +24,7 @@ All of typecheck, lint, test and build must pass before committing.
 - NOT done: migration `0003` has never been executed against a database; RLS tests have never been run;
   no real data access layer; Attendance, Documents, Reports, Settings are placeholders; Employees, Leave, Recruitment and Performance are demo-data pages only (no database). Demo "View as" switcher (src/demo/ViewAs.tsx) scopes data to a department manager; it is UI-only, not security — real scoping must come from RLS.
 - Audit log page (`/audit`, `src/pages/AuditLog.tsx`): demo mode shows a fictional append-only store (`src/demo/audit.ts`) fed by Employees, Leave and Recruitment actions; real mode reads `public.audit_logs` (RLS: owner/HR admin only, DB triggers make rows append-only). NOT yet verified against a database. Only `decide_leave_request` writes audit rows today; employee, contract and balance changes still need DB-side audit writes.
+- Reports page (`/reports`, `src/pages/Reports.tsx`): demo-only aggregate reports (headcount, status, joiners per year, approved leave days, recruitment pipeline, review completion) from `src/lib/reports.ts` (tested). HR-only CSV export (formula-injection safe) is written to the demo audit log. Reads seed data, so it does not reflect changes made in-session. No attendance or leavers data yet; real reports need server-side tenant-scoped queries (phase 7).
 - No role-aware navigation yet (waiting on the roles/permissions decision).
 
 ## Rules that must not be broken
