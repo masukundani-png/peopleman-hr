@@ -1,5 +1,8 @@
 # PeopleHub HR — Advanced Developer Package
 
+**Live demo:** https://masukundani-png.github.io/peopleman-hr/ (sample data in your browser)  
+**Portfolio:** https://masukundani-png.github.io/
+
 Commercial multi-tenant HR SaaS for South African organisations.
 
 ## Package contents
