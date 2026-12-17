@@ -1,6 +1,6 @@
 import {
   Users, LayoutDashboard, CalendarDays, Clock3, FolderLock, BriefcaseBusiness,
-  ChartNoAxesCombined, Settings,
+  ChartNoAxesCombined, Settings, ScrollText,
 } from 'lucide-react'
 
 export const navigation = [
@@ -12,5 +12,6 @@ export const navigation = [
   { label: 'Recruitment', path: '/recruitment', icon: BriefcaseBusiness, description: 'Vacancies, candidate records, CVs, interview stages and hiring decisions.' },
   { label: 'Performance', path: '/performance', icon: ChartNoAxesCombined, description: 'Performance cycles, objectives, self-assessments, manager feedback and review history.' },
   { label: 'Reports', path: '/reports', icon: ChartNoAxesCombined, description: 'Headcount, leave utilisation, attendance, recruitment and workforce reporting.' },
+  { label: 'Audit log', path: '/audit', icon: ScrollText, description: 'Append-only history of approvals, record changes and balance adjustments.' },
   { label: 'Settings', path: '/settings', icon: Settings, description: 'Organisation profile, users, roles, permissions, leave policies and subscription settings.' },
 ]

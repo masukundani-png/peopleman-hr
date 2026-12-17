@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { addDays, employeeById, fmtDate, leaveRequests, type LeaveRequest } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
 import { useScope } from '../demo/ViewAs'
+import { recordAudit } from '../demo/audit'
 import EmptyState from '../components/EmptyState'
 
 const badge: Record<LeaveRequest['status'], string> = {
@@ -13,10 +14,14 @@ const badge: Record<LeaveRequest['status'], string> = {
 
 export default function Leave() {
   const demo = useDemo()
-  const { department: sd } = useScope()
+  const { department: sd, viewerName } = useScope()
   const [all, setItems] = useState(leaveRequests)
   const items = all.filter(r => !sd || employeeById(r.employeeId)?.department === sd)
-  const decide = (id: string, status: 'Approved' | 'Declined') => setItems(list => list.map(r => r.id === id ? { ...r, status } : r))
+  const decide = (id: string, status: 'Approved' | 'Declined') => {
+    const r = all.find(x => x.id === id); if (!r || r.status !== 'Pending') return
+    setItems(list => list.map(x => x.id === id ? { ...x, status } : x))
+    recordAudit({ actor: viewerName, action: status === 'Approved' ? 'leave_request_approved' : 'leave_request_rejected', entityType: 'leave_request', entityId: id, detail: `${employeeById(r.employeeId)?.name} · ${r.type} · ${r.days} day${r.days > 1 ? 's' : ''}` })
+  }
   const count = (s: LeaveRequest['status']) => items.filter(r => r.status === s).length
   const today = addDays(0).getTime()
   const onLeaveToday = items.filter(r => r.status === 'Approved' && addDays(r.startOffset).getTime() <= today && today <= addDays(r.startOffset + r.days - 1).getTime()).length
