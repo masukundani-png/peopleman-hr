@@ -14,6 +14,15 @@ Commercial multi-tenant HR SaaS for South African organisations.
 ## Current maturity
 This is an advanced development starter with a proposed Phase 0 security-remediation migration, initial negative-access tests, application unit tests and CI configuration. It is not a finished or independently security-certified HRMS. The UI foundation and domain schema are provided; complete the remaining workflows, RLS review, tests, integrations and legal review before production use.
 
+## Live mode with the KME suite (Supabase)
+The GitHub Pages build is a demo with fictional data. To use real storage, point it at the shared KME Supabase project:
+1. In the SQL editor run `supabase/suite/0001_profiles.sql`, then `supabase/suite/0002_hr_suite.sql` (not the files in `supabase/migrations`, which are a separate multi-tenant design).
+2. Add people in Supabase Auth, then make the Owner: `update public.profiles set role = 'Owner' where email = '…';`. Everyone else is a Manager.
+3. In this repository's Settings, Secrets and variables, Actions, Variables add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; never use the service_role key), then re-run the Pages workflow. With those set the build turns demo mode off and shows no demo sign-in.
+4. Owner: add employees, open vacancies, see the audit log, export reports. Managers: read everything, submit and decide leave (never their own), add candidates and move them forward.
+
+Not yet tested against a real Supabase project. Do not load real employee data before a security and legal review.
+
 ## Quick start
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and configure Supabase URL and anon key.

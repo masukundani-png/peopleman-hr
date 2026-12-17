@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Star } from 'lucide-react'
-import { addDays, employeeById, fmtDate, goals as allGoals, reviewCycle, reviews as allReviews, type ReviewStage } from '../demo/data'
-import { useDemo } from '../demo/useDemo'
+import { addDays, fmtDate, type ReviewStage } from '../demo/data'
+import { useHr } from '../live/useHr'
+import SyncBanner from '../components/SyncBanner'
 import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
@@ -17,8 +18,13 @@ const goalBadge = {
 }
 
 export default function Performance() {
-  const demo = useDemo()
+  const hr = useHr()
+  const demo = hr.mode === 'demo'
   const { department: sd } = useScope()
+  const employeeById = (id: string) => hr.employees.find(e => e.id === id)
+  const reviewCycle = hr.reviewCycle
+  const allReviews = hr.reviews
+  const allGoals = hr.goals
   const inScope = (id: string) => !sd || employeeById(id)?.department === sd
   const reviews = allReviews.filter(r => inScope(r.employeeId))
   const goals = allGoals.filter(g => inScope(g.employeeId))
@@ -31,10 +37,11 @@ export default function Performance() {
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Performance</h1>
-        {demo && <p className="mt-2 text-sm text-slate-400">{reviewCycle.name} · closes {fmtDate(addDays(reviewCycle.dueOffset))} · demo data</p>}</div>
-      <button className="btn-primary">+ New review cycle</button>
+        {hr.mode !== 'none' && reviewCycle && <p className="mt-2 text-sm text-slate-400">{reviewCycle.name} · closes {fmtDate(addDays(reviewCycle.dueOffset))}{demo ? ' · demo data' : ''}</p>}</div>
+      {demo && <button className="btn-primary">+ New review cycle</button>}
     </div>
-    {!demo ? <EmptyState title="No review cycles yet" /> : <>
+    <SyncBanner syncError={hr.syncError} error={hr.error} />
+    {hr.mode === 'none' ? <EmptyState title={hr.error ? 'No access' : 'No review cycles yet'} text={hr.error ?? undefined} /> : !hr.loaded ? <p className="text-sm text-slate-400" role="status">Loading performance…</p> : !reviewCycle && !demo ? <EmptyState title="No review cycles yet" text="Review cycles, reviews and goals are added by the Owner in the database for now." /> : <>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[['Reviews completed', `${reviews.length ? Math.round(done.length / reviews.length * 100) : 0}%`], ['Awaiting manager', reviews.filter(r => r.stage === 'Manager review').length],
           ['Self-assessments open', reviews.filter(r => r.stage === 'Self-assessment').length], ['Average rating', avg.toFixed(1)]].map(([l, v]) =>
@@ -58,7 +65,7 @@ export default function Performance() {
 
       {tab === 'reviews' ? <div className="glass overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
         <thead><tr className="border-b border-white/10">{['Employee', 'Department', 'Stage', 'Rating'].map(h => <th key={h} className="eyebrow px-5 py-3 font-normal">{h}</th>)}</tr></thead>
-        <tbody>{reviews.map(r => { const e = employeeById(r.employeeId)!; return <tr key={r.employeeId} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+        <tbody>{reviews.map(r => { const e = employeeById(r.employeeId); if (!e) return null; return <tr key={r.employeeId} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
           <td className="px-5 py-3"><div className="font-medium text-white">{e.name}</div><div className="text-xs text-slate-500">{e.title}</div></td>
           <td className="px-5 py-3 text-slate-300">{e.department}</td>
           <td className="px-5 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs ${stageBadge[r.stage]}`}>{r.stage}</span></td>

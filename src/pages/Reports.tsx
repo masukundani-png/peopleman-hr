@@ -1,8 +1,9 @@
 import { Download, Lock } from 'lucide-react'
-import { departments, employeeById, employees as allEmployees, leaveRequests as allLeave, candidates, vacancies, reviews, stages } from '../demo/data'
+import { departments, stages } from '../demo/data'
 import { approvedLeaveDaysByType, averageTenureYears, countBy, joinersByYear, percent, toCsv, type Count } from '../lib/reports'
 import { recordAudit } from '../demo/audit'
-import { useDemo } from '../demo/useDemo'
+import { useHr } from '../live/useHr'
+import SyncBanner from '../components/SyncBanner'
 import { useScope } from '../demo/ViewAs'
 import EmptyState from '../components/EmptyState'
 
@@ -17,12 +18,16 @@ function Bars({ title, rows, note }: { title: string; rows: Count[]; note?: stri
 }
 
 export default function Reports() {
-  const demo = useDemo()
+  const hr = useHr()
+  const demo = hr.mode === 'demo'
   const { department: sd, isManager, viewerName } = useScope()
+  const { employees: allEmployees, leaveRequests: allLeave, candidates, vacancies, reviews } = hr
+  const employeeById = (id: string) => hr.employees.find(e => e.id === id)
   const header = <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
     <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Reports</h1>
       {demo && <p className="mt-2 text-sm text-slate-400">{sd ? `${sd} department only` : 'Whole organisation'} · fictional demo data</p>}</div></div>
-  if (!demo) return <>{header}<EmptyState title="No report data yet" text="Reports need live, tenant-scoped queries (build phase 7). Nothing is shown until the database is connected." /></>
+  if (hr.mode === 'none') return <>{header}<EmptyState title={hr.error ? 'No access' : 'No report data yet'} text={hr.error ?? 'Sign in to see reports.'} /></>
+  if (!hr.loaded) return <>{header}<p className="text-sm text-slate-400" role="status">Loading reports…</p></>
 
   const emps = allEmployees.filter(e => !sd || e.department === sd)
   const ids = new Set(emps.map(e => e.id))
@@ -48,17 +53,19 @@ export default function Reports() {
       ...pipeline.map(([l, n]) => ['Recruitment pipeline', l, n] as const), ...reviewRows.map(([l, n]) => ['Review completion', l, n] as const)])
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a'); a.href = url; a.download = 'kme-hr-summary.csv'; a.click(); URL.revokeObjectURL(url)
-    recordAudit({ actor: viewerName, action: 'report_exported', entityType: 'report', entityId: null, detail: 'HR summary (CSV), aggregate counts only' })
+    if (demo) recordAudit({ actor: viewerName, action: 'report_exported', entityType: 'report', entityId: null, detail: 'HR summary (CSV), aggregate counts only' })
+    else void hr.actions.logExport()
   }
 
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Reports</h1>
-        <p className="mt-2 text-sm text-slate-400">{sd ? `${sd} department only` : 'Whole organisation'} · fictional demo data · figures reflect the starting data, not changes made in this session</p></div>
+        <p className="mt-2 text-sm text-slate-400">{sd ? `${sd} department only` : 'Whole organisation'} · {demo ? 'fictional demo data · figures reflect the starting data, not changes made in this session' : 'live data'}</p></div>
       <button className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={!canExport} onClick={exportCsv}
         title={canExport ? 'Download aggregate counts as CSV. The export is recorded in the audit log.' : 'Exports are limited to HR administrators'}>
         {canExport ? <Download size={16} /> : <Lock size={16} />} Export summary (CSV)</button>
     </div>
+    <SyncBanner syncError={hr.syncError} error={hr.error} />
     <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[['Headcount', emps.length], ['Average tenure (years)', averageTenureYears(emps.map(e => e.startDate), now)], ['Approved leave days', sum(leaveDays)], ['Reviews completed', `${percent(done, revs.length)}%`]].map(([l, v]) =>
         <div key={l} className="glass glass-hover p-5"><p className="eyebrow">{l}</p><p className="mt-3 bg-gradient-to-r from-neon to-ion bg-clip-text font-mono text-4xl font-semibold text-transparent">{v}</p></div>)}
@@ -66,11 +73,11 @@ export default function Reports() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Bars title={sd ? 'Headcount by location' : 'Headcount by department'} rows={headcount} />
       <Bars title="Employment status" rows={status} />
-      <Bars title="Joiners per year" rows={joiners} note="By start date. Leavers are not tracked in the demo data yet." />
+      <Bars title="Joiners per year" rows={joiners} note="By start date. Leavers are not tracked yet." />
       <Bars title="Approved leave days by type" rows={leaveDays} />
       <Bars title="Recruitment pipeline" rows={pipeline} note={`${vacs.filter(v => v.status === 'Open').length} open vacancies`} />
-      <Bars title="Review completion" rows={reviewRows} note="H2 2026 review cycle" />
+      <Bars title="Review completion" rows={reviewRows} note={hr.reviewCycle?.name ?? 'No review cycle yet'} />
     </div>
-    <p className="mt-6 text-xs text-slate-500">Attendance reporting will appear once attendance data exists. Real reports must be tenant-scoped and permission-checked on the server, and every export is logged.</p>
+    <p className="mt-6 text-xs text-slate-500">Attendance reporting will appear once attendance data exists. Exports are limited to the Owner and every export is logged.</p>
   </>
 }

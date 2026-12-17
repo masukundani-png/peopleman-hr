@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ArrowRight, Star } from 'lucide-react'
-import { addDays, candidates as seed, fmtDate, stages, vacancies, type Stage } from '../demo/data'
-import { useDemo } from '../demo/useDemo'
+import { addDays, departments, fmtDate, locations, stages, type Stage } from '../demo/data'
+import { useHr } from '../live/useHr'
+import SyncBanner from '../components/SyncBanner'
+import FormDialog from '../components/FormDialog'
 import { useScope } from '../demo/ViewAs'
 import { recordAudit } from '../demo/audit'
 import EmptyState from '../components/EmptyState'
@@ -13,15 +15,22 @@ const statusBadge = {
 }
 
 export default function Recruitment() {
-  const demo = useDemo()
+  const hr = useHr()
+  const demo = hr.mode === 'demo'
+  const live = hr.mode === 'live'
   const { department: sd, viewerName } = useScope()
-  const [all, setPeople] = useState(seed)
+  const [local, setPeople] = useState(hr.candidates)
+  const [form, setForm] = useState<'vacancy' | 'candidate' | null>(null)
+  const all = live ? hr.candidates : local
+  const vacancies = hr.vacancies
+  const canOpenVacancy = live && hr.role === 'Owner'
   const vacs = vacancies.filter(v => !sd || v.department === sd)
   const people = all.filter(c => vacs.some(v => v.id === c.vacancyId))
   const advance = (id: string) => {
     const c = all.find(x => x.id === id); const i = c ? stages.indexOf(c.stage) : -1
     if (!c || i < 0 || i >= stages.length - 1) return
     const next = stages[i + 1] as Stage
+    if (live) { void hr.actions.advanceCandidate(id, next); return }
     setPeople(list => list.map(x => x.id === id ? { ...x, stage: next } : x))
     recordAudit({ actor: viewerName, action: 'candidate_stage_changed', entityType: 'candidate', entityId: id, detail: `${c.name} moved to ${next}` })
   }
@@ -32,9 +41,25 @@ export default function Recruitment() {
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Recruitment</h1>
         {demo && <p className="mt-2 text-sm text-slate-400">Move candidates through the pipeline · demo data, changes reset on refresh</p>}</div>
-      <button className="btn-primary">+ New vacancy</button>
+      <div className="flex gap-3">
+        {live && <button className="rounded-lg border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 disabled:opacity-40" disabled={vacs.length === 0} onClick={() => setForm('candidate')}>+ Add candidate</button>}
+        <button className="btn-primary disabled:cursor-not-allowed disabled:opacity-40" disabled={!demo && !canOpenVacancy} title={demo || canOpenVacancy ? undefined : 'Only the Owner can open vacancies'} onClick={() => demo ? undefined : setForm('vacancy')}>+ New vacancy</button>
+      </div>
     </div>
-    {!demo ? <EmptyState title="No vacancies yet" /> : <>
+    <SyncBanner syncError={hr.syncError} error={hr.error} />
+    {form === 'vacancy' && <FormDialog title="New vacancy" submitLabel="Open vacancy" onClose={() => setForm(null)}
+      fields={[{ key: 'title', label: 'Role' }, { key: 'department', label: 'Department', type: 'select', options: departments.map(d => ({ value: d, label: d })) }, { key: 'location', label: 'Location', type: 'select', options: locations.map(l => ({ value: l, label: l })) }]}
+      onSubmit={async v => !v.title.trim() ? 'Enter the role title.' : (await hr.actions.addVacancy({ title: v.title, department: v.department, location: v.location })) ? null : 'Not saved. See the message at the top of the page.'} />}
+    {form === 'candidate' && <FormDialog title="Add candidate" submitLabel="Add candidate" onClose={() => setForm(null)}
+      fields={[{ key: 'name', label: 'Name' }, { key: 'vacancy', label: 'Vacancy', type: 'select', options: vacs.filter(v => v.status !== 'Filled').map(v => ({ value: v.id, label: v.title })) }, { key: 'source', label: 'Source', placeholder: 'LinkedIn, Referral…' }, { key: 'rating', label: 'Rating (1 to 5)', type: 'number', value: '3' }]}
+      onSubmit={async v => {
+        const rating = Number(v.rating)
+        if (!v.name.trim()) return 'Enter the candidate\'s name.'
+        if (!v.vacancy) return 'Choose a vacancy.'
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) return 'Rating must be a whole number from 1 to 5.'
+        return (await hr.actions.addCandidate({ vacancyId: v.vacancy, name: v.name, source: v.source, rating })) ? null : 'Not saved. See the message at the top of the page.'
+      }} />}
+    {hr.mode === 'none' ? <EmptyState title={hr.error ? 'No access' : 'No vacancies yet'} text={hr.error ?? undefined} /> : !hr.loaded ? <p className="text-sm text-slate-400" role="status">Loading recruitment…</p> : <>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[['Open vacancies', openRoles], ['Active candidates', people.length], ['In interview', people.filter(c => c.stage === 'Interview').length], ['Offers out', people.filter(c => c.stage === 'Offer').length]].map(([l, v]) =>
           <div key={l} className="glass glass-hover p-5"><p className="eyebrow">{l}</p><p className="mt-3 bg-gradient-to-r from-neon to-ion bg-clip-text font-mono text-4xl font-semibold text-transparent">{v}</p></div>)}

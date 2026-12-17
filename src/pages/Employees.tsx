@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Mail, Search, X, CheckCircle2 } from 'lucide-react'
-import { departments, employees, fmtDate, locations, type Employee } from '../demo/data'
-import { useDemo } from '../demo/useDemo'
+import { departments, fmtDate, locations, type Employee } from '../demo/data'
+import { useHr } from '../live/useHr'
+import SyncBanner from '../components/SyncBanner'
 import { useScope } from '../demo/ViewAs'
 import { generateOrgEmail, slugPart } from '../lib/email'
 import { brand } from '../brand'
@@ -16,14 +17,18 @@ const badge: Record<Employee['status'], string> = {
 const today = () => new Date().toISOString().slice(0, 10)
 
 export default function Employees() {
-  const demo = useDemo()
+  const hr = useHr()
+  const { employees } = hr
+  const demo = hr.mode === 'demo'
+  const show = hr.mode !== 'none'
+  const canAdd = demo || (hr.mode === 'live' && hr.role === 'Owner')
   const { department: sd, version, addEmployee } = useScope()
   const location = useLocation()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [dept, setDept] = useState('All')
   const [open, setOpen] = useState(false)
-  const [created, setCreated] = useState<Employee | null>(null)
+  const [created, setCreated] = useState<{ id?: string; name: string; email: string } | null>(null)
 
   useEffect(() => {
     if ((location.state as { add?: boolean } | null)?.add) { setOpen(true); navigate(location.pathname, { replace: true, state: null }) }
@@ -34,18 +39,19 @@ export default function Employees() {
     (!sd || e.department === sd) && (dept === 'All' || e.department === dept) &&
     (`${e.name} ${e.title} ${e.location} ${e.email}`.toLowerCase().includes(q.toLowerCase()))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [q, dept, sd, version])
+  [q, dept, sd, version, employees])
 
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="eyebrow mb-2">KME workspace</p><h1 className="headline">Employees</h1>
-        {demo && <p className="mt-2 text-sm text-slate-400">{rows.length} of {total} people{sd ? ` in ${sd}` : ''} · demo data</p>}</div>
-      <button className="btn-primary" disabled={!demo} onClick={() => setOpen(true)}>+ Add employee</button>
+        {show && <p className="mt-2 text-sm text-slate-400">{rows.length} of {total} people{sd ? ` in ${sd}` : ''}{demo ? ' · demo data' : ''}</p>}</div>
+      <button className="btn-primary disabled:cursor-not-allowed disabled:opacity-40" disabled={!canAdd} title={canAdd ? undefined : 'Only the Owner can add employees'} onClick={() => setOpen(true)}>+ Add employee</button>
     </div>
+    <SyncBanner syncError={hr.syncError} error={hr.error} />
     {created && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-200">
       <div className="flex gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0" /><span><strong>{created.name}</strong> was added. Work email created: <span className="font-mono">{created.email}</span></span></div>
       <button aria-label="Dismiss" onClick={() => setCreated(null)}><X size={16} /></button></div>}
-    {!demo ? <EmptyState title="No employees yet" /> : <>
+    {!show ? <EmptyState title={hr.error ? 'No access' : 'No employees yet'} text={hr.error ?? undefined} /> : !hr.loaded ? <p className="text-sm text-slate-400" role="status">Loading employees…</p> : <>
       <div className="mb-4 flex flex-wrap gap-3">
         <label className="relative min-w-60 flex-1"><Search size={16} className="absolute left-3 top-3.5 text-slate-500" />
           <input aria-label="Search employees" value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, title, location or email" className="input-field !mt-0 pl-9" /></label>
@@ -68,17 +74,21 @@ export default function Employees() {
           {rows.length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-slate-500">No employees match your filters.</td></tr>}</tbody>
         </table>
       </div></>}
-    {open && <AddEmployeeDialog lockedDepartment={sd} onClose={() => setOpen(false)} onCreate={input => { const emp = addEmployee(input); setCreated(emp); setQ(''); setDept('All'); setOpen(false) }} />}
+    {open && <AddEmployeeDialog lockedDepartment={sd} existing={employees.map(e => e.email)} onClose={() => setOpen(false)} onCreate={async input => {
+      if (demo) { const emp = addEmployee(input); setCreated(emp) }
+      else { const email = await hr.actions.addEmployee(input); if (!email) return; setCreated({ name: `${input.first.trim()} ${input.last.trim()}`, email }) }
+      setQ(''); setDept('All'); setOpen(false)
+    }} />}
   </>
 }
 
-function AddEmployeeDialog({ lockedDepartment, onClose, onCreate }: { lockedDepartment: string | null; onClose: () => void; onCreate: (i: Parameters<ReturnType<typeof useScope>['addEmployee']>[0]) => void }) {
+function AddEmployeeDialog({ lockedDepartment, existing, onClose, onCreate }: { lockedDepartment: string | null; existing: string[]; onClose: () => void; onCreate: (i: Parameters<ReturnType<typeof useScope>['addEmployee']>[0]) => Promise<void> | void }) {
   const [f, setF] = useState({ first: '', last: '', title: '', department: lockedDepartment ?? departments[0], location: locations[0] as string, startDate: today() })
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(s => ({ ...s, [k]: e.target.value }))
   const ready = slugPart(f.first) && slugPart(f.last)
-  const preview = ready ? generateOrgEmail(f.first, f.last, brand.emailDomain, employees.map(e => e.email)) : null
+  const preview = ready ? generateOrgEmail(f.first, f.last, brand.emailDomain, existing) : null
 
   function submit(e: FormEvent) {
     e.preventDefault()

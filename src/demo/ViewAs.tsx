@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { createEmployee, employeeById, type Employee, type NewEmployee } from './data'
 import { useDemo } from './useDemo'
+import { useAuth } from '../auth/AuthContext'
 import { recordAudit } from './audit'
 
 type Scope = { version: number; addEmployee: (input: NewEmployee) => Employee; viewAs: string; setViewAs: (id: string) => void; department: string | null; viewerName: string; viewerTitle: string; isManager: boolean }
@@ -24,10 +25,15 @@ export function ViewAsProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
-/** Demo-only data scope. Outside demo mode it always returns the unrestricted default. */
+/**
+ * Demo-only data scope. Outside demo mode there is no department scoping. Live mode: the viewer's name and role come from their profile;
+ * `isManager` is true for anyone who is not the Owner (they cannot export reports or read the audit log).
+ */
 export function useScope(): Scope {
   const ctx = useContext(Ctx)
   const demo = useDemo()
+  const { profile } = useAuth()
   if (!ctx) throw new Error('useScope must be used inside ViewAsProvider')
-  return demo ? ctx : { ...ctx, viewAs: ADMIN, department: null, viewerName: 'You', viewerTitle: '', isManager: false }
+  if (demo) return ctx
+  return { ...ctx, viewAs: ADMIN, department: null, viewerName: profile?.name ?? 'You', viewerTitle: profile?.role ?? '', isManager: profile ? profile.role !== 'Owner' : false }
 }
