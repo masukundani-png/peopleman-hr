@@ -3,6 +3,7 @@ import { ArrowRight, Star } from 'lucide-react'
 import { addDays, candidates as seed, fmtDate, stages, vacancies, type Stage } from '../demo/data'
 import { useDemo } from '../demo/useDemo'
 import { useScope } from '../demo/ViewAs'
+import { recordAudit } from '../demo/audit'
 import EmptyState from '../components/EmptyState'
 
 const statusBadge = {
@@ -13,13 +14,17 @@ const statusBadge = {
 
 export default function Recruitment() {
   const demo = useDemo()
-  const { department: sd } = useScope()
+  const { department: sd, viewerName } = useScope()
   const [all, setPeople] = useState(seed)
   const vacs = vacancies.filter(v => !sd || v.department === sd)
   const people = all.filter(c => vacs.some(v => v.id === c.vacancyId))
-  const advance = (id: string) => setPeople(list => list.map(c => {
-    const i = stages.indexOf(c.stage); return c.id === id && i < stages.length - 1 ? { ...c, stage: stages[i + 1] as Stage } : c
-  }))
+  const advance = (id: string) => {
+    const c = all.find(x => x.id === id); const i = c ? stages.indexOf(c.stage) : -1
+    if (!c || i < 0 || i >= stages.length - 1) return
+    const next = stages[i + 1] as Stage
+    setPeople(list => list.map(x => x.id === id ? { ...x, stage: next } : x))
+    recordAudit({ actor: viewerName, action: 'candidate_stage_changed', entityType: 'candidate', entityId: id, detail: `${c.name} moved to ${next}` })
+  }
   const title = (id: string) => vacancies.find(v => v.id === id)?.title ?? ''
   const openRoles = vacs.filter(v => v.status === 'Open').length
 

@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { createEmployee, employeeById, type Employee, type NewEmployee } from './data'
 import { useDemo } from './useDemo'
+import { recordAudit } from './audit'
 
 type Scope = { version: number; addEmployee: (input: NewEmployee) => Employee; viewAs: string; setViewAs: (id: string) => void; department: string | null; viewerName: string; viewerTitle: string; isManager: boolean }
 const ADMIN = 'admin'
@@ -10,7 +11,11 @@ export function ViewAsProvider({ children }: { children: ReactNode }) {
   const [viewAs, setViewAs] = useState(ADMIN)
   const [version, setVersion] = useState(0)
   const value = useMemo<Scope>(() => {
-    const addEmployee = (input: NewEmployee) => { const emp = createEmployee(input); setVersion(v => v + 1); return emp }
+    const addEmployee = (input: NewEmployee) => {
+      const emp = createEmployee(input); setVersion(v => v + 1)
+      recordAudit({ actor: viewAs === ADMIN ? 'HR Administrator' : employeeById(viewAs)?.name ?? 'Unknown', action: 'employee_created', entityType: 'employee', entityId: emp.id, detail: `Added ${emp.name} (${emp.department})` })
+      return emp
+    }
     const e = viewAs === ADMIN ? undefined : employeeById(viewAs)
     return e
       ? { version, addEmployee, viewAs, setViewAs, department: e.department, viewerName: e.name, viewerTitle: e.title, isManager: true }
