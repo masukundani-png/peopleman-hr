@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { demoEnabled } from '../lib/demo'
+import { DEMO_ACCOUNTS, getUser, onSessionChange, signIn as suiteSignIn, signInDemo, signOut as suiteSignOut } from '../lib/kmeSuite'
+import { shareHr } from '../demo/share'
 
 type AuthState = {
   session: Session | null
@@ -17,7 +19,16 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(Boolean(supabase))
-  const [previewMode, setPreviewMode] = useState(false)
+  // Demo mode follows the shared KME sign-in, so signing in or out in any KME app applies here too.
+  const [previewMode, setPreviewMode] = useState(() => demoEnabled && getUser() !== null)
+
+  useEffect(() => {
+    const sync = () => setPreviewMode(demoEnabled && getUser() !== null)
+    sync()
+    return onSessionChange(sync)
+  }, [])
+
+  useEffect(() => { if (previewMode) shareHr() }, [previewMode])
 
   useEffect(() => {
     if (!supabase) return
@@ -30,6 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
+    // KME demo accounts sign in to every KME app; they never reach Supabase.
+    if (demoEnabled && DEMO_ACCOUNTS.some(a => a.email === email.toLowerCase())) {
+      return suiteSignIn(email, password) ? null : 'That email and password do not match a demo account.'
+    }
     if (!supabase) return 'Supabase is not configured.'
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return error ? error.message : null
@@ -37,11 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     setPreviewMode(false)
+    suiteSignOut()
     if (supabase) await supabase.auth.signOut()
   }, [])
 
   // Preview mode lets people explore the UI without a backend (local dev, or a demo build with VITE_DEMO_MODE=true).
-  const enterPreview = useCallback(() => { if (demoEnabled) setPreviewMode(true) }, [])
+  const enterPreview = useCallback(() => { if (demoEnabled) { signInDemo(); setPreviewMode(true) } }, [])
 
   const value = useMemo(
     () => ({ session, loading, previewMode, signIn, signOut, enterPreview }),
